@@ -17,8 +17,6 @@ from app.mcp.auth import MCPBearerAuthMiddleware
 from app.mcp.server import build_mcp_asgi_app, mcp_server
 from app.routers import articles, auth, boards, events, folders, health, projects, search, storage
 
-configure_logging()
-
 
 def create_app() -> FastAPI:
     """Create and configure the Knowledge Hub FastAPI application.
@@ -27,6 +25,7 @@ def create_app() -> FastAPI:
         FastAPI: Configured ASGI application with `/api/v1/*` and `/mcp`.
     """
     settings = get_settings()
+    configure_logging(settings.log_level_int)
     mcp_asgi_app = build_mcp_asgi_app()
     session_manager = mcp_server.session_manager
 

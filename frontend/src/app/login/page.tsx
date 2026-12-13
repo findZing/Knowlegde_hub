@@ -32,7 +32,7 @@ export default function LoginPage() {
   useEffect(() => {
     healthApi
       .get()
-      .then((h) => setGoogleEnabled(Boolean(h.google_oauth_enabled)))
+      .then((h) => setGoogleEnabled(Boolean(h.features?.google_oauth_enabled)))
       .catch(() => setGoogleEnabled(false));
   }, []);
 

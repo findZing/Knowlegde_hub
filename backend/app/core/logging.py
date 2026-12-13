@@ -23,12 +23,13 @@ class RequestIdFilter(logging.Filter):
         return True
 
 
-def configure_logging(level: int = logging.INFO) -> None:
+def configure_logging(level: int | str) -> None:
     """Configure application-wide structured logging format.
 
     Args:
-        level: Root logging level.
+        level: Root logging level integer or standard level name from `Settings.LOG_LEVEL`.
     """
+    resolved_level = getattr(logging, level.upper()) if isinstance(level, str) else level
     handler = logging.StreamHandler(sys.stdout)
     handler.addFilter(RequestIdFilter())
     formatter = logging.Formatter(
@@ -39,5 +40,5 @@ def configure_logging(level: int = logging.INFO) -> None:
 
     root_logger = logging.getLogger()
     root_logger.handlers.clear()
-    root_logger.setLevel(level)
+    root_logger.setLevel(resolved_level)
     root_logger.addHandler(handler)

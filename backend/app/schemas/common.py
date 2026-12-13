@@ -64,8 +64,8 @@ class CrawlConfigSchema(BaseModel):
     level: Literal["page_only", "page_with_assets", "subpages"] = "page_with_assets"
     save_files: bool = True
     save_links: bool = True
-    max_depth: int = Field(default=1, ge=1, le=5)
-    max_pages: int = Field(default=5, ge=1, le=100)
+    max_depth: int = Field(default=1, ge=1)
+    max_pages: int = Field(default=5, ge=1)
     same_domain_only: bool = True
     use_fallback: bool = False
 

@@ -8,9 +8,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { clearAuthTokens, getAccessToken, getRefreshToken, setAuthTokens } from "@/lib/api-client";
 import type { Locale } from "@/lib/i18n";
-import { authApi } from "@/services/api";
+import { authApi, healthApi } from "@/services/api";
 import type { SseStatus } from "@/hooks/use-project-sse";
-import type { AuthSessionResponse, Project, UserProfile } from "@/types/api";
+import type { AuthSessionResponse, Project, RuntimeLimits, UserProfile } from "@/types/api";
 
 export interface OpenProjectTab {
   id: string;
@@ -25,6 +25,7 @@ interface AppContextValue {
   isDark: boolean;
   locale: Locale;
   sseStatus: SseStatus;
+  runtimeLimits: RuntimeLimits | null;
   openTabs: OpenProjectTab[];
   commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
@@ -58,6 +59,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<"light" | "dark">("light");
   const [locale, setLocaleState] = useState<Locale>("vi");
   const [sseStatus, setSseStatus] = useState<SseStatus>("idle");
+  const [runtimeLimits, setRuntimeLimits] = useState<RuntimeLimits | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenProjectTab[]>([]);
   const [commandOpen, setCommandOpen] = useState(false);
 
@@ -146,6 +148,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage parsing errors.
     }
     void refreshUser();
+    healthApi
+      .get()
+      .then((h) => {
+        if (h.limits) setRuntimeLimits(h.limits);
+      })
+      .catch(() => {
+        // Backend may be offline during initial render; limits remain null until reachable.
+      });
   }, [applyThemeClass, refreshUser]);
 
   // Global Cmd+K / Ctrl+K shortcut
@@ -237,6 +247,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isDark: theme === "dark",
       locale,
       sseStatus,
+      runtimeLimits,
       openTabs,
       commandOpen,
       setCommandOpen,
@@ -257,6 +268,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       theme,
       locale,
       sseStatus,
+      runtimeLimits,
       openTabs,
       commandOpen,
       toggleTheme,

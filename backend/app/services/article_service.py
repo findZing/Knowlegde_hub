@@ -835,9 +835,11 @@ class ArticleService:
                 f"Image exceeds max upload limit of {settings.MAX_UPLOAD_SIZE_MB} MB."
             )
         ext = Path(file_name).suffix.lower().lstrip(".")
-        if ext not in {"png", "jpg", "jpeg", "webp", "gif"}:
+        allowed_media_exts = settings.allowed_media_extensions_set
+        if ext not in allowed_media_exts:
+            allowed_display = ", ".join(sorted(e.upper() for e in allowed_media_exts))
             raise UnsupportedMediaTypeError(
-                "Only PNG, JPG, JPEG, WEBP, and GIF images are allowed."
+                f"Only {allowed_display} media files are allowed."
             )
 
         def _probe_dimensions() -> tuple[int | None, int | None]:

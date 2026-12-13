@@ -43,7 +43,7 @@ Xác thực: `Authorization: Bearer <jwt_access_token>` (trừ các endpoint Aut
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| `GET` | `/health` | Kiểm tra trạng thái API, PostgreSQL, MCP server và trạng thái bật/tắt Google OAuth / Semantic Search |
+| `GET` | `/health` | Kiểm tra trạng thái API, PostgreSQL, MCP server, feature flags (`features`) và giới hạn công khai từ `.env` (`limits`: upload, crawler, MCP token expiry) |
 | `POST` | `/auth/register` | Đăng ký tài khoản Email/Username/Password |
 | `POST` | `/auth/login` | Đăng nhập Email hoặc Username + Password -> trả `access_token`, `refresh_token`, `user` |
 | `POST` | `/auth/refresh` | Đổi `refresh_token` lấy cặp token mới (rotation) |

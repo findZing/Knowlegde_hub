@@ -36,13 +36,27 @@ export interface TagResponse extends TagSummary {
   created_at: string;
 }
 
+export interface RuntimeLimits {
+  max_upload_size_mb: number;
+  allowed_upload_extensions: string[];
+  allowed_media_extensions: string[];
+  crawler_max_depth: number;
+  crawler_max_pages: number;
+  mcp_default_token_expire_days: number;
+}
+
+export interface HealthFeatures {
+  google_oauth_enabled: boolean;
+  semantic_search_enabled: boolean;
+  crawler_fallback_provider: string;
+}
+
 export interface HealthResponse {
   status: string;
   database: string;
   mcp_endpoint: string;
-  google_oauth_enabled: boolean;
-  semantic_search_enabled: boolean;
-  fallback_crawler_enabled?: boolean;
+  features: HealthFeatures;
+  limits: RuntimeLimits;
 }
 
 export interface UserProfile {

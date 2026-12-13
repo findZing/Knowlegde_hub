@@ -53,7 +53,9 @@ export function SourceDetailDrawer({
   onListChanged,
   onJumpToArticle,
 }: SourceDetailDrawerProps) {
-  const { locale } = useApp();
+  const { locale, runtimeLimits } = useApp();
+  const maxCrawlDepthLimit = runtimeLimits?.crawler_max_depth;
+  const maxCrawlPagesLimit = runtimeLimits?.crawler_max_pages;
   const [subTab, setSubTab] = useState<"content" | "files" | "links">("content");
   const [showCrawlConfig, setShowCrawlConfig] = useState(false);
   const [crawlLevel, setCrawlLevel] = useState<CrawlConfig["level"]>("page_with_assets");
@@ -294,22 +296,22 @@ export function SourceDetailDrawer({
             {crawlLevel === "subpages" ? (
               <div className="grid grid-cols-2 gap-2">
                 <label className="text-[11px]">
-                  Max Depth
+                  {maxCrawlDepthLimit ? `Max Depth (1–${maxCrawlDepthLimit})` : "Max Depth"}
                   <input
                     type="number"
                     min={1}
-                    max={3}
+                    max={maxCrawlDepthLimit}
                     value={maxDepth}
                     onChange={(e) => setMaxDepth(Number(e.target.value))}
                     className="mt-0.5 w-full rounded border border-[var(--border-strong)] px-2 py-1"
                   />
                 </label>
                 <label className="text-[11px]">
-                  Max Pages
+                  {maxCrawlPagesLimit ? `Max Pages (1–${maxCrawlPagesLimit})` : "Max Pages"}
                   <input
                     type="number"
                     min={1}
-                    max={50}
+                    max={maxCrawlPagesLimit}
                     value={maxPages}
                     onChange={(e) => setMaxPages(Number(e.target.value))}
                     className="mt-0.5 w-full rounded border border-[var(--border-strong)] px-2 py-1"

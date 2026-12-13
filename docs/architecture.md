@@ -209,17 +209,19 @@ knowledge_hub/
 ## 7. Cấu hình Biến Môi trường (`.env.example`) & Docker Topology
 
 ### Docker Compose Services
-- **`postgres`**: `pgvector/pgvector:pg16`, mount volume `pg_data`, healthcheck `pg_isready`.
-- **`backend`**: Build từ `backend/Dockerfile`, chạy Alembic migration khi khởi động (tùy chọn qua entrypoint), mount volume `kh_uploads:/data/uploads`, expose `8000` (REST + SSE + `/mcp`).
-- **`frontend`**: Build từ `frontend/Dockerfile` (standalone Next.js), expose `3000`, kết nối tới `backend`.
+- **`postgres`**: `pgvector/pgvector:pg16`, mount volume `postgres_data`, ánh xạ cổng qua `POSTGRES_PORT`, healthcheck `pg_isready`.
+- **`backend`**: Build từ `backend/Dockerfile`, chạy Alembic migration khi khởi động, mount volume `uploads_data:${STORAGE_LOCAL_ROOT}`, mở cổng theo `BACKEND_HOST` / `BACKEND_PORT` (REST + SSE + `/mcp`).
+- **`frontend`**: Build từ `frontend/Dockerfile` (standalone Next.js), nhận build args `NEXT_PUBLIC_*` và chạy trên `FRONTEND_HOST` / `FRONTEND_PORT` từ `.env`.
 
-### Nhóm biến môi trường chính (quản lý trong `.env`, mẫu rỗng trong `.env.example`)
+### Nhóm biến môi trường chính (quản lý bắt buộc trong `.env`, mẫu không chứa secret trong `.env.example`, fail-fast nếu thiếu)
 | Nhóm | Biến môi trường |
 |---|---|
-| Database | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL` |
-| Auth & JWT | `JWT_SECRET_KEY`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`, `JWT_REFRESH_TOKEN_EXPIRE_DAYS`, `CORS_ORIGINS` |
-| Google OAuth (Optional) | `GOOGLE_OAUTH_ENABLED`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |
-| Storage | `STORAGE_BACKEND` (`local`), `STORAGE_LOCAL_ROOT`, `MAX_UPLOAD_SIZE_MB`, `ALLOWED_UPLOAD_EXTENSIONS` |
-| Crawler | `CRAWLER_TIMEOUT_SECONDS`, `CRAWLER_MAX_BYTES`, `CRAWLER_MAX_REDIRECTS`, `CRAWLER_MAX_DEPTH`, `CRAWLER_MAX_PAGES`, `CRAWLER_MAX_FILES_PER_SOURCE`, `CRAWLER_MAX_FILE_BYTES`, `CRAWLER_ALLOWED_ASSET_EXTENSIONS`, `CRAWLER_USER_AGENT`, `CRAWLER_ALLOW_PRIVATE_NETWORKS`, `CRAWLER_FALLBACK_PROVIDER` (`none` \| `jina` \| `firecrawl` \| `playwright`), `CRAWLER_FALLBACK_API_KEY`, `CRAWLER_FALLBACK_BASE_URL` |
+| Server & Logging | `BACKEND_HOST`, `BACKEND_PORT`, `FRONTEND_HOST`, `FRONTEND_PORT`, `LOG_LEVEL` |
+| Database | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `DATABASE_URL`, `DB_ECHO`, `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` |
+| Auth & JWT | `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`, `JWT_REFRESH_TOKEN_EXPIRE_DAYS`, `CORS_ORIGINS`, `OAUTH_HTTP_TIMEOUT_SECONDS` |
+| Google OAuth (Optional) | `GOOGLE_OAUTH_ENABLED`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_OAUTH_AUTH_URL`, `GOOGLE_OAUTH_TOKEN_URL`, `GOOGLE_OAUTH_USERINFO_URL` |
+| Storage | `STORAGE_BACKEND` (`local`), `STORAGE_LOCAL_ROOT`, `MAX_UPLOAD_SIZE_MB`, `ALLOWED_UPLOAD_EXTENSIONS`, `ALLOWED_MEDIA_EXTENSIONS` |
+| Crawler | `CRAWLER_TIMEOUT_SECONDS`, `CRAWLER_MAX_BYTES`, `CRAWLER_MAX_REDIRECTS`, `CRAWLER_MAX_DEPTH`, `CRAWLER_MAX_PAGES`, `CRAWLER_MAX_FILES_PER_SOURCE`, `CRAWLER_MAX_FILE_BYTES`, `CRAWLER_ALLOWED_ASSET_EXTENSIONS`, `CRAWLER_USER_AGENT`, `CRAWLER_ALLOW_PRIVATE_NETWORKS`, `CRAWLER_FALLBACK_PROVIDER` (`none` \| `jina` \| `firecrawl`), `CRAWLER_FALLBACK_API_KEY`, `CRAWLER_FALLBACK_BASE_URL` |
 | Semantic Search (Optional) | `EMBEDDING_ENABLED`, `EMBEDDING_PROVIDER`, `EMBEDDING_API_KEY`, `EMBEDDING_BASE_URL`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` |
-| MCP & App | `MCP_SERVER_NAME`, `MCP_DEFAULT_TOKEN_EXPIRE_DAYS`, `PUBLIC_APP_URL`, `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_MCP_PUBLIC_URL` |
+| MCP, SSE & App URLs | `MCP_SERVER_NAME`, `MCP_DEFAULT_TOKEN_EXPIRE_DAYS`, `MCP_PUBLIC_URL`, `SSE_HEARTBEAT_SECONDS`, `SSE_QUEUE_MAXSIZE`, `PUBLIC_APP_URL` |
+| Frontend Public (`Next.js`) | `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_MCP_PUBLIC_URL`, `NEXT_PUBLIC_SSE_RECONNECT_BASE_MS`, `NEXT_PUBLIC_SSE_RECONNECT_MAX_MS` |

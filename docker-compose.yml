@@ -3,13 +3,15 @@ services:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-knowledge_hub}
-      POSTGRES_USER: ${POSTGRES_USER:-knowledge_hub}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:?Set POSTGRES_PORT in .env}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-knowledge_hub} -d ${POSTGRES_DB:-knowledge_hub}"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -18,22 +20,23 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        BACKEND_PORT: ${BACKEND_PORT:?Set BACKEND_PORT in .env}
+        STORAGE_LOCAL_ROOT: ${STORAGE_LOCAL_ROOT:?Set STORAGE_LOCAL_ROOT in .env}
     restart: unless-stopped
     env_file:
       - .env
-    environment:
-      STORAGE_LOCAL_ROOT: /data/uploads
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:?Set BACKEND_PORT in .env}:${BACKEND_PORT:?Set BACKEND_PORT in .env}"
     volumes:
-      - uploads_data:/data/uploads
+      - uploads_data:${STORAGE_LOCAL_ROOT:?Set STORAGE_LOCAL_ROOT in .env}
     depends_on:
       postgres:
         condition: service_healthy
     command: >
-      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+      sh -c "alembic upgrade head && uvicorn app.main:app --host \"$$BACKEND_HOST\" --port \"$$BACKEND_PORT\""
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')\""]
+      test: ["CMD-SHELL", "python -c 'import os, urllib.request; urllib.request.urlopen(\"http://127.0.0.1:\" + os.environ[\"BACKEND_PORT\"] + \"/api/v1/health\")'"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -43,11 +46,20 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000/api/v1}
-        NEXT_PUBLIC_MCP_PUBLIC_URL: ${NEXT_PUBLIC_MCP_PUBLIC_URL:-http://localhost:8000/mcp}
+        FRONTEND_PORT: ${FRONTEND_PORT:?Set FRONTEND_PORT in .env}
+        FRONTEND_HOST: ${FRONTEND_HOST:?Set FRONTEND_HOST in .env}
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:?Set NEXT_PUBLIC_API_BASE_URL in .env}
+        NEXT_PUBLIC_MCP_PUBLIC_URL: ${NEXT_PUBLIC_MCP_PUBLIC_URL:?Set NEXT_PUBLIC_MCP_PUBLIC_URL in .env}
+        NEXT_PUBLIC_SSE_RECONNECT_BASE_MS: ${NEXT_PUBLIC_SSE_RECONNECT_BASE_MS:?Set NEXT_PUBLIC_SSE_RECONNECT_BASE_MS in .env}
+        NEXT_PUBLIC_SSE_RECONNECT_MAX_MS: ${NEXT_PUBLIC_SSE_RECONNECT_MAX_MS:?Set NEXT_PUBLIC_SSE_RECONNECT_MAX_MS in .env}
     restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: ${FRONTEND_PORT:?Set FRONTEND_PORT in .env}
+      HOSTNAME: ${FRONTEND_HOST:?Set FRONTEND_HOST in .env}
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:?Set FRONTEND_PORT in .env}:${FRONTEND_PORT:?Set FRONTEND_PORT in .env}"
     depends_on:
       backend:
         condition: service_healthy

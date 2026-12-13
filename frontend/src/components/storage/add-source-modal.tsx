@@ -50,7 +50,9 @@ export function AddSourceModal({
   defaultFolderId,
   onCreated,
 }: AddSourceModalProps) {
-  const { locale } = useApp();
+  const { locale, runtimeLimits } = useApp();
+  const maxCrawlDepthLimit = runtimeLimits?.crawler_max_depth;
+  const maxCrawlPagesLimit = runtimeLimits?.crawler_max_pages;
   const [mode, setMode] = useState<"url" | "file" | "snippet">("url");
 
   // Common metadata
@@ -348,12 +350,14 @@ export function AddSourceModal({
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
-                            Max Depth (1–3)
+                            {maxCrawlDepthLimit
+                              ? `Max Depth (1–${maxCrawlDepthLimit})`
+                              : "Max Depth"}
                           </label>
                           <input
                             type="number"
                             min={1}
-                            max={3}
+                            max={maxCrawlDepthLimit}
                             value={maxDepth}
                             onChange={(e) => setMaxDepth(Number(e.target.value))}
                             className="w-full rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[12px]"
@@ -361,12 +365,14 @@ export function AddSourceModal({
                         </div>
                         <div>
                           <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
-                            Max Pages (1–50)
+                            {maxCrawlPagesLimit
+                              ? `Max Pages (1–${maxCrawlPagesLimit})`
+                              : "Max Pages"}
                           </label>
                           <input
                             type="number"
                             min={1}
-                            max={50}
+                            max={maxCrawlPagesLimit}
                             value={maxPages}
                             onChange={(e) => setMaxPages(Number(e.target.value))}
                             className="w-full rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[12px]"

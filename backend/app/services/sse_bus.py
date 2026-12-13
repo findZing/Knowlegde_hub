@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
+from app.core.config import get_settings
 from app.schemas.common import ActorSummary
 
 
@@ -40,7 +41,9 @@ class SSEEventBus:
         Returns:
             asyncio.Queue[SSEEvent]: Bounded event queue for this connection.
         """
-        queue: asyncio.Queue[SSEEvent] = asyncio.Queue(maxsize=256)
+        queue: asyncio.Queue[SSEEvent] = asyncio.Queue(
+            maxsize=get_settings().SSE_QUEUE_MAXSIZE
+        )
         self._subscribers[project_id].add(queue)
         return queue
 

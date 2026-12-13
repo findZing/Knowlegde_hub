@@ -7,7 +7,7 @@
 
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Bot, Check, Copy, KeyRound, Plus, Shield, Trash2, User } from "lucide-react";
 import { useApp } from "@/context/app-context";
@@ -24,7 +24,7 @@ type SettingsTab = "mcp" | "bots" | "profile";
 
 function SettingsContent() {
   const searchParams = useSearchParams();
-  const { user, isDark, locale, setLocale, setTheme, refreshUser } = useApp();
+  const { user, isDark, locale, runtimeLimits, setLocale, setTheme, refreshUser } = useApp();
 
   const initialTab = (searchParams.get("tab") as SettingsTab) || "mcp";
   const [tab, setTab] = useState<SettingsTab>(
@@ -48,7 +48,8 @@ function SettingsContent() {
   const [scopeWrite, setScopeWrite] = useState(true);
   const [projectScopeMode, setProjectScopeMode] = useState<"all" | "selected">("all");
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([]);
-  const [expiresDays, setExpiresDays] = useState<string>("90");
+  const [expiresDays, setExpiresDays] = useState<string>("");
+  const initializedExpiresRef = useRef(false);
 
   // Bot creation state
   const [botHandle, setBotHandle] = useState("");
@@ -84,6 +85,13 @@ function SettingsContent() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!initializedExpiresRef.current && runtimeLimits?.mcp_default_token_expire_days) {
+      initializedExpiresRef.current = true;
+      setExpiresDays(String(runtimeLimits.mcp_default_token_expire_days));
+    }
+  }, [runtimeLimits]);
 
   useEffect(() => {
     if (user) setDisplayName(user.display_name);
@@ -334,6 +342,11 @@ function SettingsContent() {
                     min={1}
                     max={3650}
                     value={expiresDays}
+                    placeholder={
+                      runtimeLimits
+                        ? String(runtimeLimits.mcp_default_token_expire_days)
+                        : undefined
+                    }
                     onChange={(e) => setExpiresDays(e.target.value)}
                     className="w-full rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px]"
                   />

@@ -8,7 +8,7 @@ Project-based knowledge management, optional multi-level web crawling, interconn
 - **Deployment:** Docker & `docker-compose.yml`
 
 ## Quick Start (Docker Compose)
-1. Copy `.env.example` to `.env` and fill in `POSTGRES_PASSWORD`, `DATABASE_URL`, and `JWT_SECRET_KEY`:
+1. Copy `.env.example` to `.env` and fill in required values (`POSTGRES_PASSWORD`, `DATABASE_URL`, `JWT_SECRET_KEY`, ports `BACKEND_PORT` / `FRONTEND_PORT` / `POSTGRES_PORT`, and URLs):
    ```bash
    cp .env.example .env
    ```
@@ -16,17 +16,20 @@ Project-based knowledge management, optional multi-level web crawling, interconn
    ```bash
    docker compose up -d --build
    ```
-3. Open:
-   - Web App: `http://localhost:3000`
-   - FastAPI Swagger Docs: `http://localhost:8000/docs`
-   - MCP Streamable HTTP Endpoint: `http://localhost:8000/mcp`
+3. Open (using the ports configured in `.env`, e.g. `FRONTEND_PORT=3000`, `BACKEND_PORT=8000`):
+   - Web App: `http://localhost:${FRONTEND_PORT}`
+   - FastAPI Swagger Docs: `http://localhost:${BACKEND_PORT}/docs`
+   - MCP Streamable HTTP Endpoint: `http://localhost:${BACKEND_PORT}/mcp`
 
 ## Local Development
+Ensure `.env` exists at the repository root before starting either service (both backend and frontend fail fast if required variables are missing).
+
 ### Backend
 ```bash
 cd backend
 uv sync --python 3.13
-.venv/bin/uvicorn app.main:app --reload --port 8000
+set -a && source ../.env && set +a
+.venv/bin/uvicorn app.main:app --reload --host "$BACKEND_HOST" --port "$BACKEND_PORT"
 ```
 ### Frontend
 ```bash
@@ -34,6 +37,7 @@ cd frontend
 npm install
 npm run dev
 ```
+> `npm run dev` and `npm run start` automatically load `FRONTEND_HOST` and `FRONTEND_PORT` from the root `.env`.
 
 ## Documentation
 - [Architecture](docs/architecture.md)

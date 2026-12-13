@@ -1,5 +1,8 @@
 FROM python:3.12-slim
 
+ARG BACKEND_PORT
+ARG STORAGE_LOCAL_ROOT
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_SYSTEM_PYTHON=1
@@ -22,8 +25,8 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
 
-RUN mkdir -p /data/uploads
+RUN test -n "${STORAGE_LOCAL_ROOT}" && mkdir -p "${STORAGE_LOCAL_ROOT}"
 
-EXPOSE 8000
+EXPOSE ${BACKEND_PORT}
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host \"${BACKEND_HOST}\" --port \"${BACKEND_PORT}\""]

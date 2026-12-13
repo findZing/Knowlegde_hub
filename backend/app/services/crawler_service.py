@@ -310,16 +310,21 @@ async def _try_fallback_markdown(client: httpx.AsyncClient, url: str) -> str | N
     provider = settings.CRAWLER_FALLBACK_PROVIDER.strip().lower()
     if provider == "none" or not provider:
         return None
+    base = settings.CRAWLER_FALLBACK_BASE_URL.strip().rstrip("/")
+    if not base:
+        logger.warning(
+            "Fallback crawler provider '%s' enabled without CRAWLER_FALLBACK_BASE_URL in .env",
+            provider,
+        )
+        return None
     if provider == "jina":
-        base = (settings.CRAWLER_FALLBACK_BASE_URL or "https://r.jina.ai/").rstrip("/")
-        headers = {}
+        headers: dict[str, str] = {}
         if settings.CRAWLER_FALLBACK_API_KEY:
             headers["Authorization"] = f"Bearer {settings.CRAWLER_FALLBACK_API_KEY}"
         resp = await client.get(f"{base}/{url}", headers=headers)
         if resp.status_code == 200 and resp.text.strip():
             return resp.text.strip()
     elif provider == "firecrawl":
-        base = (settings.CRAWLER_FALLBACK_BASE_URL or "https://api.firecrawl.dev/v1").rstrip("/")
         headers = {"Authorization": f"Bearer {settings.CRAWLER_FALLBACK_API_KEY}"}
         resp = await client.post(
             f"{base}/scrape",

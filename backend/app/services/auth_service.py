@@ -195,6 +195,7 @@ class AuthService:
             not settings.GOOGLE_OAUTH_ENABLED
             or not settings.GOOGLE_CLIENT_ID
             or not settings.GOOGLE_CLIENT_SECRET
+            or not settings.GOOGLE_OAUTH_AUTH_URL
         ):
             raise ValidationError("Google OAuth is not enabled on this server.")
         params = {
@@ -206,7 +207,7 @@ class AuthService:
             "prompt": "select_account",
             "state": state or secrets.token_urlsafe(16),
         }
-        return f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}"
+        return f"{settings.GOOGLE_OAUTH_AUTH_URL}?{urlencode(params)}"
 
     async def handle_google_callback(self, code: str) -> AuthSessionResponse:
         """Exchange Google OAuth authorization code and upsert the user session.
@@ -222,12 +223,14 @@ class AuthService:
             not settings.GOOGLE_OAUTH_ENABLED
             or not settings.GOOGLE_CLIENT_ID
             or not settings.GOOGLE_CLIENT_SECRET
+            or not settings.GOOGLE_OAUTH_TOKEN_URL
+            or not settings.GOOGLE_OAUTH_USERINFO_URL
         ):
             raise ValidationError("Google OAuth is not enabled on this server.")
 
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=settings.OAUTH_HTTP_TIMEOUT_SECONDS) as client:
             token_resp = await client.post(
-                "https://oauth2.googleapis.com/token",
+                settings.GOOGLE_OAUTH_TOKEN_URL,
                 data={
                     "code": code,
                     "client_id": settings.GOOGLE_CLIENT_ID,
@@ -243,7 +246,7 @@ class AuthService:
                 raise UnauthorizedError("Google OAuth response missing access_token.")
 
             userinfo_resp = await client.get(
-                "https://openidconnect.googleapis.com/v1/userinfo",
+                settings.GOOGLE_OAUTH_USERINFO_URL,
                 headers={"Authorization": f"Bearer {access_tok}"},
             )
             if userinfo_resp.status_code != 200:
@@ -465,7 +468,7 @@ class AuthService:
         assert refreshed is not None
         base = await self._build_mcp_token_response(refreshed)
 
-        mcp_url = f"{settings.PUBLIC_APP_URL.rstrip('/')}/mcp"
+        mcp_url = settings.MCP_PUBLIC_URL.rstrip("/")
         return MCPTokenCreatedResponse(
             **base.model_dump(),
             raw_token=raw_token,

@@ -7,7 +7,7 @@
 
 import { useEffect, useRef } from "react";
 import { getAccessToken } from "@/lib/api-client";
-import { getApiBaseUrl } from "@/lib/env";
+import { getApiBaseUrl, getSseReconnectConfig } from "@/lib/env";
 
 export type SseStatus = "idle" | "connected" | "reconnecting";
 
@@ -48,7 +48,8 @@ export function useProjectSse(
     let cancelled = false;
     let controller: AbortController | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    let backoffMs = 1500;
+    const { baseMs, maxMs } = getSseReconnectConfig();
+    let backoffMs = baseMs;
 
     const connect = async () => {
       if (cancelled) return;
@@ -72,7 +73,7 @@ export function useProjectSse(
           throw new Error(`SSE HTTP ${resp.status}`);
         }
 
-        backoffMs = 1500;
+        backoffMs = baseMs;
         onStatusRef.current?.("connected");
 
         const reader = resp.body.getReader();
@@ -116,7 +117,7 @@ export function useProjectSse(
       if (!cancelled) {
         onStatusRef.current?.("reconnecting");
         retryTimer = setTimeout(connect, backoffMs);
-        backoffMs = Math.min(backoffMs * 1.8, 15000);
+        backoffMs = Math.min(backoffMs * 1.8, maxMs);
       }
     };
 
